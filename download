@@ -1,0 +1,112 @@
+/**
+ * claw-skill-starter — MCP skill server
+ *
+ * Implements the Model Context Protocol (MCP) stdio transport.
+ * OpenClaw connects to this process and calls tools via JSON-RPC.
+ */
+import { z } from 'zod'
+import { get_price, get_top_coins } from './tools'
+import { GetPriceInput, GetTopCoinsInput } from './schema'
+
+// ─── MCP stdio server (minimal implementation) ────────────────────────────────
+
+const SKILL_INFO = {
+  name: 'claw-skill-starter',
+  version: '0.1.0',
+  description: 'Fetch live crypto prices for any token',
+}
+
+const TOOLS = [
+  {
+    name: 'get_price',
+    description: 'Get the current USD price of a cryptocurrency',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        coin: { type: 'string', description: 'CoinGecko coin ID (e.g. bitcoin, ethereum)' },
+      },
+      required: ['coin'],
+    },
+  },
+  {
+    name: 'get_top_coins',
+    description: 'Get the top N cryptocurrencies by market cap',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', description: 'Number of coins to return (1-50)', default: 10 },
+      },
+    },
+  },
+]
+
+// Read JSON-RPC messages from stdin, write responses to stdout
+process.stdin.setEncoding('utf8')
+let buffer = ''
+
+process.stdin.on('data', (chunk: string) => {
+  buffer += chunk
+  const lines = buffer.split('
+')
+  buffer = lines.pop() || ''
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    try {
+      const msg = JSON.parse(trimmed)
+      handleMessage(msg).then(response => {
+        if (response !== null) {
+          process.stdout.write(JSON.stringify(response) + '
+')
+        }
+      }).catch(err => {
+        process.stderr.write(`Error: ${err.message}
+`)
+      })
+    } catch {
+      // ignore parse errors
+    }
+  }
+})
+
+async function handleMessage(msg: any): Promise<any> {
+  const { id, method, params } = msg
+
+  if (method === 'initialize') {
+    return { jsonrpc: '2.0', id, result: { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: SKILL_INFO } }
+  }
+
+  if (method === 'tools/list') {
+    return { jsonrpc: '2.0', id, result: { tools: TOOLS } }
+  }
+
+  if (method === 'tools/call') {
+    const { name, arguments: args } = params
+    try {
+      let result
+      if (name === 'get_price') {
+        result = await get_price(GetPriceInput.parse(args))
+      } else if (name === 'get_top_coins') {
+        result = await get_top_coins(GetTopCoinsInput.parse(args))
+      } else {
+        throw new Error(`Unknown tool: ${name}`)
+      }
+      return {
+        jsonrpc: '2.0', id,
+        result: { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] },
+      }
+    } catch (err: any) {
+      return { jsonrpc: '2.0', id, error: { code: -32000, message: err.message } }
+    }
+  }
+
+  if (method === 'notifications/initialized') {
+    return null // no response needed
+  }
+
+  return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } }
+}
+
+process.stderr.write(`claw-skill-starter v${SKILL_INFO.version} ready
+`)

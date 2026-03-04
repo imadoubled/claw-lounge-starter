@@ -1,0 +1,23 @@
+{
+  "name": "claw-skill-starter",
+  "version": "0.1.0",
+  "description": "Fetch live crypto prices for any token. Fork this to build your own OpenClaw skill.",
+  "triggers": [
+    "price of",
+    "how much is",
+    "token price",
+    "crypto price",
+    "what is eth worth",
+    "bitcoin price"
+  ],
+  "tools": [
+    "get_price",
+    "get_top_coins"
+  ],
+  "transport": "stdio",
+  "entrypoint": "dist/index.js",
+  "author": "YOUR_USERNAME",
+  "homepage": "https://github.com/YOUR_USERNAME/claw-skill-starter",
+  "license": "MIT",
+  "clawhub": true
+}

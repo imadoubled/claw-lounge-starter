@@ -1,0 +1,21 @@
+{
+  "name": "claw-skill-starter",
+  "version": "0.1.0",
+  "description": "Minimal OpenClaw skill template — fork and ship in minutes",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "keywords": ["openclaw", "clawhub", "mcp", "skill", "agent", "crypto-price"],
+  "license": "MIT",
+  "dependencies": {
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "tsx": "^4.7.3",
+    "typescript": "^5.4.5"
+  }
+}
